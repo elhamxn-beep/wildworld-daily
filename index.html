@@ -64,6 +64,8 @@ section{padding:38px 0 8px}
 .filters button.active{background:var(--green);color:#fff;border-color:var(--green)}
 @media(prefers-color-scheme:dark){.filters button.active{color:#0c140d}}
 .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.ww-ad-b{grid-column:1/-1;display:flex;justify-content:center;margin:0}
+.ww-ad-n{grid-column:1/-1;margin:0}
 @media(max-width:860px){.grid{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:560px){.grid{grid-template-columns:1fr}nav a{padding:10px 6px;font-size:12px}.hero img{min-height:360px}}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;display:flex;flex-direction:column;box-shadow:0 2px 10px rgba(24,45,28,.05)}
@@ -382,11 +384,37 @@ var fi=0;var factEl=document.getElementById('fact-text');factEl.textContent=FACT
 document.getElementById('fact-next').addEventListener('click',function(){fi=(fi+1)%FACTS.length;factEl.textContent=FACTS[fi]});
 var favs={};
 var grid=document.getElementById('grid');
+/* Mondiad in-grid ads (owner 2026-12-01: one ad after every 3-4 animals).
+   Slots cycle the 7 zones, alternating banner/native. Wrappers carry no
+   height, padding or margin, so an unfilled slot collapses to zero height
+   and leaves no gap. */
+var MND_SLOTS=[
+'<div class="ww-ad-b" aria-label="Advertisement"><div data-mndbanid="98261217-43ce-4b5c-bd6d-1b93583c1e6e"></div></div>',
+'<div class="ww-ad-n" aria-label="Advertisement"><div data-mndazid="df227822-c47b-4534-8ddf-5396780a9897"></div></div>',
+'<div class="ww-ad-b" aria-label="Advertisement"><div data-mndbanid="686f09a4-7e21-49b0-8e42-136b68ec2118"></div></div>',
+'<div class="ww-ad-n" aria-label="Advertisement"><div data-mndazid="96494bcd-59d5-4341-864f-7b6d36e4c014"></div></div>',
+'<div class="ww-ad-b" aria-label="Advertisement"><div data-mndbanid="d4e11280-d747-4cbf-988b-1588c84b2143"></div></div>',
+'<div class="ww-ad-n" aria-label="Advertisement"><div data-mndazid="054cd0f6-e6c1-40fb-83f1-96357071b886"></div></div>',
+'<div class="ww-ad-b" aria-label="Advertisement"><div data-mndbanid="3b1559eb-284c-45c0-811e-acaee205582e"></div></div>'];
+/* Re-scan safety net: banner.js/native.js are async in <head> and may scan
+   before render() builds the grid slots. If any in-grid slot is still empty
+   a few seconds after a render, run the scripts again (throttled, 5s). */
+var mndLastRefresh=0,mndRefreshTimer=null;
+function mndRefresh(){
+var now=Date.now();if(now-mndLastRefresh<5000)return;mndLastRefresh=now;
+var needB=false,needN=false,i,j,b=document.querySelectorAll('#grid [data-mndbanid]'),n=document.querySelectorAll('#grid [data-mndazid]');
+for(i=0;i<b.length;i++){if(!b[i].querySelector('iframe')){needB=true;break;}}
+for(j=0;j<n.length;j++){if(!n[j].children.length){needN=true;break;}}
+if(needB){var s=document.createElement('script');s.async=true;s.src='https://ss.mrmnd.com/banner.js';document.head.appendChild(s);}
+if(needN){var s2=document.createElement('script');s2.async=true;s2.src='https://ss.mrmnd.com/native.js';document.head.appendChild(s2);}
+}
+function mndScheduleRefresh(){if(mndRefreshTimer)return;mndRefreshTimer=setTimeout(function(){mndRefreshTimer=null;mndRefresh();},2000);}
 function render(list){
 document.getElementById('count-pill').textContent=list.length+(list.length===1?' animal':' animals');
-grid.innerHTML=list.map(function(a){var media=a.img?'<img src="'+a.img+'" alt="'+a.alt+'" loading="lazy">':'<div class="card-art" role="img" aria-label="'+a.name+' illustration"><span class="ring"></span><span class="big" aria-hidden="true">'+a.emoji+'</span></div>';return '<article class="card" data-id="'+a.id+'"><div class="card-img">'+media+(a.isNew?'<span class="newbadge">New</span>':'')+'<button type="button" class="favbtn'+(favs[a.id]?' on':'')+'" data-fav="'+a.id+'" aria-label="Save '+a.name+' to favourites" aria-pressed="'+(favs[a.id]?'true':'false')+'">'+(favs[a.id]?'♥':'♡')+'</button><span class="tag">'+a.tag+'</span></div><div class="card-body"><h3>'+a.name+'</h3><div class="sci">'+a.sci+'</div><p>'+a.blurb+'</p><ul class="facts">'+a.facts.map(function(f){return '<li><b>'+f[0]+'</b><span>'+f[1]+'</span></li>'}).join('')+'</ul><div class="more">'+a.more+'</div><button class="readbtn" type="button">Read the full story →</button></div></article>'}).join('');
+grid.innerHTML=list.map(function(a,i){var media=a.img?'<img src="'+a.img+'" alt="'+a.alt+'" loading="lazy">':'<div class="card-art" role="img" aria-label="'+a.name+' illustration"><span class="ring"></span><span class="big" aria-hidden="true">'+a.emoji+'</span></div>';return '<article class="card" data-id="'+a.id+'"><div class="card-img">'+media+(a.isNew?'<span class="newbadge">New</span>':'')+'<button type="button" class="favbtn'+(favs[a.id]?' on':'')+'" data-fav="'+a.id+'" aria-label="Save '+a.name+' to favourites" aria-pressed="'+(favs[a.id]?'true':'false')+'">'+(favs[a.id]?'♥':'♡')+'</button><span class="tag">'+a.tag+'</span></div><div class="card-body"><h3>'+a.name+'</h3><div class="sci">'+a.sci+'</div><p>'+a.blurb+'</p><ul class="facts">'+a.facts.map(function(f){return '<li><b>'+f[0]+'</b><span>'+f[1]+'</span></li>'}).join('')+'</ul><div class="more">'+a.more+'</div><button class="readbtn" type="button">Read the full story →</button></div></article>'+(((i+1)%4===0)?MND_SLOTS[((i+1)/4-1)%MND_SLOTS.length]:'')}).join('');
 grid.querySelectorAll('.readbtn').forEach(function(b){b.addEventListener('click',function(){var c=b.closest('.card');c.classList.toggle('open');b.textContent=c.classList.contains('open')?'Show less ↑':'Read the full story →'})});
 grid.querySelectorAll('.favbtn').forEach(function(b){b.addEventListener('click',function(){var id=b.getAttribute('data-fav');favs[id]=!favs[id];b.classList.toggle('on',!!favs[id]);b.textContent=favs[id]?'♥':'♡';b.setAttribute('aria-pressed',favs[id]?'true':'false');if(curF==='fav')apply()})});
+mndScheduleRefresh();
 }
 render(ANIMALS);
 var curF='all';
