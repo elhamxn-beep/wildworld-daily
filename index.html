@@ -489,17 +489,22 @@ mndScheduleRefresh();
 },{rootMargin:'400px 0px'});
 document.querySelectorAll('#grid .ww-ad-b, #grid .ww-ad-n').forEach(function(el){mndObserver.observe(el);});
 }
-/* Adsterra ads (owner, 2026-12-03 — Deploy 26): 300x250 in-grid after the
-   6th animal, Native Banner in-grid after the 14th, 320x50 after the quiz
-   (bottom), 728x90 leaderboard (desktop-only) above the stats bar. The
-   two in-grid slots are re-created on every render() (innerHTML rebuild),
-   so their loaders run after each render: the 300x250 loader sets
-   window.atOptions then appends its script into the slot (the static
-   320x50/728x90 scripts already ran during parse, so no atOptions race);
-   the native loader fills #container-<key> by id. Slots carry no margin
-   until filled, so an unfilled slot leaves no gap; the fill check adds
-   .filled (margin) or .hidden as a final cleanup. Mondiad slots and
-   mndObserveSlots/mndRefresh are untouched. */
+/* Adsterra ads (owner, 2026-12-03 — Deploy 26/26b): 300x250 in-grid after
+   animals 6, 34, 66, 94, 126; Native Banner in-grid after 14, 42, 74,
+   102, 134; 320x50 after the quiz (bottom), 728x90 leaderboard
+   (desktop-only) above the stats bar. All in-grid positions are 2 animals
+   away from the nearest Mondiad slot (Mondiad: every 4th), so no Adsterra
+   slot ever sits next to a Mondiad slot. The in-grid slots are re-created
+   on every render() (innerHTML rebuild), so their loaders run after each
+   render: the 300x250 loader sets window.atOptions (same key for every
+   slot, so no race) then appends one script per slot into its host div;
+   the native loader fills #container-<key> by id — with one key only the
+   first native slot fills, the other native slots collapse (no gap).
+   The static 320x50/728x90 scripts already ran during parse, so no
+   atOptions race. Slots carry no margin until filled, so an unfilled
+   slot leaves no gap; the fill check adds .filled (margin) or .hidden
+   as a final cleanup. Mondiad slots and mndObserveSlots/mndRefresh are
+   untouched. */
 function wwAdsterraMarkFilled(){
   document.querySelectorAll('[data-adsterra]').forEach(function(el){
     var f=el.querySelector('iframe');
@@ -508,17 +513,21 @@ function wwAdsterraMarkFilled(){
     if(filled){el.classList.add('filled');}else{el.classList.add('hidden');}
   });
 }
+/* Adsterra in-grid repeat positions (0-based indices for render()):
+   300x250 after animals 6, 34, 66, 94, 126; Native after 14, 42, 74,
+   102, 134. */
+var WW_ADS_300=[5,33,65,93,125];
+var WW_ADS_NATIVE=[13,41,73,101,133];
 function loadAdsterraWW300(){
-  var host=document.getElementById('adsterra-ww-300');
-  if(!host||host.querySelector('iframe'))return;
-  var old=document.getElementById('adsterra-ww-300-script');
-  if(old)old.remove();
-  window.atOptions={'key':'09d7d2dea309e43911ced6d3064d2bd4','format':'iframe','height':250,'width':300,'params':{}};
-  var s=document.createElement('script');
-  s.id='adsterra-ww-300-script';
-  s.setAttribute('data-cfasync','false');
-  s.src='https://bauval.org/22/09d7d2dea309e43911ced6d3064d2bd4';
-  host.appendChild(s);
+  WW_ADS_300.forEach(function(idx){
+    var host=document.getElementById('adsterra-ww-300-'+(idx+1));
+    if(!host||host.querySelector('iframe'))return;
+    window.atOptions={'key':'09d7d2dea309e43911ced6d3064d2bd4','format':'iframe','height':250,'width':300,'params':{}};
+    var s=document.createElement('script');
+    s.setAttribute('data-cfasync','false');
+    s.src='https://bauval.org/22/09d7d2dea309e43911ced6d3064d2bd4';
+    host.appendChild(s);
+  });
 }
 function loadAdsterraNativeWW(){
   var c=document.getElementById('container-6650f4f9f1bf8efcc58dcc41e8560767');
@@ -535,7 +544,7 @@ function loadAdsterraNativeWW(){
 }
 function render(list){
 document.getElementById('count-pill').textContent=list.length+(list.length===1?' animal':' animals');
-grid.innerHTML=list.map(function(a,i){var media=a.img?'<img src="'+a.img+'" alt="'+a.alt+'" loading="lazy">':'<div class="card-art" role="img" aria-label="'+a.name+' illustration"><span class="ring"></span><span class="big" aria-hidden="true">'+a.emoji+'</span></div>';return '<article class="card" data-id="'+a.id+'"><div class="card-img">'+media+(a.isNew?'<span class="newbadge">New</span>':'')+'<button type="button" class="favbtn'+(favs[a.id]?' on':'')+'" data-fav="'+a.id+'" aria-label="Save '+a.name+' to favourites" aria-pressed="'+(favs[a.id]?'true':'false')+'">'+(favs[a.id]?'♥':'♡')+'</button><span class="tag">'+a.tag+'</span></div><div class="card-body"><h3>'+a.name+'</h3><div class="sci">'+a.sci+'</div><p>'+a.blurb+'</p><ul class="facts">'+a.facts.map(function(f){return '<li><b>'+f[0]+'</b><span>'+f[1]+'</span></li>'}).join('')+'</ul><div class="more">'+a.more+'</div><button class="readbtn" type="button">Read the full story →</button></div></article>'+(((i+1)%4===0)?MND_SLOTS[((i+1)/4-1)%MND_SLOTS.length]:'')+((i===5)?'<div class="ww-adsterra" data-adsterra="300x250" aria-label="Advertisement"><div id="adsterra-ww-300"></div></div>':'')+((i===13)?'<div class="ww-adsterra-native" data-adsterra="native" aria-label="Advertisement"><div id="container-6650f4f9f1bf8efcc58dcc41e8560767"></div></div>':'')}).join('');
+grid.innerHTML=list.map(function(a,i){var media=a.img?'<img src="'+a.img+'" alt="'+a.alt+'" loading="lazy">':'<div class="card-art" role="img" aria-label="'+a.name+' illustration"><span class="ring"></span><span class="big" aria-hidden="true">'+a.emoji+'</span></div>';return '<article class="card" data-id="'+a.id+'"><div class="card-img">'+media+(a.isNew?'<span class="newbadge">New</span>':'')+'<button type="button" class="favbtn'+(favs[a.id]?' on':'')+'" data-fav="'+a.id+'" aria-label="Save '+a.name+' to favourites" aria-pressed="'+(favs[a.id]?'true':'false')+'">'+(favs[a.id]?'♥':'♡')+'</button><span class="tag">'+a.tag+'</span></div><div class="card-body"><h3>'+a.name+'</h3><div class="sci">'+a.sci+'</div><p>'+a.blurb+'</p><ul class="facts">'+a.facts.map(function(f){return '<li><b>'+f[0]+'</b><span>'+f[1]+'</span></li>'}).join('')+'</ul><div class="more">'+a.more+'</div><button class="readbtn" type="button">Read the full story →</button></div></article>'+(((i+1)%4===0)?MND_SLOTS[((i+1)/4-1)%MND_SLOTS.length]:'')+((WW_ADS_300.indexOf(i)>-1)?'<div class="ww-adsterra" data-adsterra="300x250" aria-label="Advertisement"><div id="adsterra-ww-300-'+(i+1)+'"></div></div>':'')+((WW_ADS_NATIVE.indexOf(i)>-1)?'<div class="ww-adsterra-native" data-adsterra="native" aria-label="Advertisement"><div id="container-6650f4f9f1bf8efcc58dcc41e8560767"></div></div>':'')}).join('');
 grid.querySelectorAll('.readbtn').forEach(function(b){b.addEventListener('click',function(){var c=b.closest('.card');c.classList.toggle('open');b.textContent=c.classList.contains('open')?'Show less ↑':'Read the full story →'})});
 grid.querySelectorAll('.favbtn').forEach(function(b){b.addEventListener('click',function(){var id=b.getAttribute('data-fav');favs[id]=!favs[id];b.classList.toggle('on',!!favs[id]);b.textContent=favs[id]?'♥':'♡';b.setAttribute('aria-pressed',favs[id]?'true':'false');if(curF==='fav')apply()})});
 mndScheduleRefresh();
