@@ -411,7 +411,7 @@ var MND_SLOTS=[
    a few seconds after a render, run the scripts again (throttled, 5s). */
 var mndLastRefresh=0,mndRefreshTimer=null;
 function mndRefresh(){
-var now=Date.now();if(now-mndLastRefresh<5000)return;mndLastRefresh=now;
+var now=Date.now();if(now-mndLastRefresh<5000){mndScheduleRefresh();return;}mndLastRefresh=now;
 var needB=false,needN=false,i,j,b=document.querySelectorAll('#grid [data-mndbanid]'),n=document.querySelectorAll('#grid [data-mndazid]');
 for(i=0;i<b.length;i++){if(!b[i].querySelector('iframe')){needB=true;break;}}
 for(j=0;j<n.length;j++){if(!n[j].children.length){needN=true;break;}}
@@ -419,12 +419,40 @@ if(needB){var s=document.createElement('script');s.async=true;s.src='https://ss.
 if(needN){var s2=document.createElement('script');s2.async=true;s2.src='https://ss.mrmnd.com/native.js';document.head.appendChild(s2);}
 }
 function mndScheduleRefresh(){if(mndRefreshTimer)return;mndRefreshTimer=setTimeout(function(){mndRefreshTimer=null;mndRefresh();},2000);}
+/* Scroll-triggered refresh (2026-12-02): Mondiad fills each zone at most
+   once per page, so slots reusing a zone stay empty after the first scan.
+   When an empty in-grid slot scrolls near the viewport, give it a FRESH
+   placement div (same zone id) and re-run the script — a new node the
+   script has not seen yet. Max 3 tries per slot, so a zone Mondiad will
+   not fill again is not hammered. */
+var mndObserver=null;
+function mndSlotEmpty(el){var b=el.querySelector('[data-mndbanid]');if(b)return !b.querySelector('iframe');var n=el.querySelector('[data-mndazid]');if(n)return !n.children.length;return false;}
+function mndFreshSlot(el){
+var b=el.querySelector('[data-mndbanid]');if(b){var id=b.getAttribute('data-mndbanid');b.outerHTML='<div data-mndbanid="'+id+'"></div>';return 'b';}
+var n=el.querySelector('[data-mndazid]');if(n){var id2=n.getAttribute('data-mndazid');n.outerHTML='<div data-mndazid="'+id2+'"></div>';return 'n';}
+return null;}
+function mndObserveSlots(){
+if(!('IntersectionObserver' in window))return;
+if(!mndObserver)mndObserver=new IntersectionObserver(function(entries){
+entries.forEach(function(en){
+if(!en.isIntersecting)return;
+var el=en.target;
+var tries=Number(el.getAttribute('data-mnd-tries')||'0');
+if(tries>=3||!mndSlotEmpty(el)){mndObserver.unobserve(el);return;}
+el.setAttribute('data-mnd-tries',String(tries+1));
+mndFreshSlot(el);
+mndScheduleRefresh();
+});
+},{rootMargin:'400px 0px'});
+document.querySelectorAll('#grid .ww-ad-b, #grid .ww-ad-n').forEach(function(el){mndObserver.observe(el);});
+}
 function render(list){
 document.getElementById('count-pill').textContent=list.length+(list.length===1?' animal':' animals');
 grid.innerHTML=list.map(function(a,i){var media=a.img?'<img src="'+a.img+'" alt="'+a.alt+'" loading="lazy">':'<div class="card-art" role="img" aria-label="'+a.name+' illustration"><span class="ring"></span><span class="big" aria-hidden="true">'+a.emoji+'</span></div>';return '<article class="card" data-id="'+a.id+'"><div class="card-img">'+media+(a.isNew?'<span class="newbadge">New</span>':'')+'<button type="button" class="favbtn'+(favs[a.id]?' on':'')+'" data-fav="'+a.id+'" aria-label="Save '+a.name+' to favourites" aria-pressed="'+(favs[a.id]?'true':'false')+'">'+(favs[a.id]?'♥':'♡')+'</button><span class="tag">'+a.tag+'</span></div><div class="card-body"><h3>'+a.name+'</h3><div class="sci">'+a.sci+'</div><p>'+a.blurb+'</p><ul class="facts">'+a.facts.map(function(f){return '<li><b>'+f[0]+'</b><span>'+f[1]+'</span></li>'}).join('')+'</ul><div class="more">'+a.more+'</div><button class="readbtn" type="button">Read the full story →</button></div></article>'+(((i+1)%4===0)?MND_SLOTS[((i+1)/4-1)%MND_SLOTS.length]:'')}).join('');
 grid.querySelectorAll('.readbtn').forEach(function(b){b.addEventListener('click',function(){var c=b.closest('.card');c.classList.toggle('open');b.textContent=c.classList.contains('open')?'Show less ↑':'Read the full story →'})});
 grid.querySelectorAll('.favbtn').forEach(function(b){b.addEventListener('click',function(){var id=b.getAttribute('data-fav');favs[id]=!favs[id];b.classList.toggle('on',!!favs[id]);b.textContent=favs[id]?'♥':'♡';b.setAttribute('aria-pressed',favs[id]?'true':'false');if(curF==='fav')apply()})});
 mndScheduleRefresh();
+mndObserveSlots();
 }
 render(ANIMALS);
 var curF='all';
