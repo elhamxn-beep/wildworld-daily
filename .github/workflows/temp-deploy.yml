@@ -1,0 +1,23 @@
+name: Temp Deploy
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download website.html from temp release
+        run: |
+          curl -L -o website.html "https://github.com/elhamxn-beep/wildworld-daily/releases/download/temp-deploy-20261207/website.html"
+          ls -lh website.html
+          echo "2e8c86e0f4d6e78b4a8b125a3494123747b53e6d65f3e970fe09c90eadb27809  website.html" | sha256sum -c
+      - name: Replace index.html with website.html
+        run: |
+          mv website.html index.html
+          git config user.name "elhamxn-beep"
+          git config user.email "elhamxn-beep@users.noreply.github.com"
+          git add -A
+          git commit -m "Deploy updated website (230 animals, 10 new) and sitemap" || echo "nothing to commit"
+          git push
