@@ -1,0 +1,28 @@
+name: Temp Deploy
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download release asset and verify SHA256
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p /tmp/deploy
+          gh release download temp-20261209 --pattern 'website.html' --dir /tmp/deploy --repo elhamxn-beep/wildworld-daily
+          echo "d8200805feebca137cf012d6fdae33206a0e8497320336fa6e0bef44ae9fb821  /tmp/deploy/website.html" | sha256sum -c -
+          cp /tmp/deploy/website.html index.html
+      - name: Commit index.html
+        run: |
+          git config user.name "elhamxn-beep"
+          git config user.email "elhamxn-beep@users.noreply.github.com"
+          git add index.html
+          git commit -m "Update index.html (250 animals, 2026-12-09)"
+          git push
