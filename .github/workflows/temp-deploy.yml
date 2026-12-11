@@ -1,0 +1,26 @@
+name: Temp Deploy
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download website.html from temporary release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release download temp-deploy-2026-12-11 --pattern website.html --dir /tmp/deploy --repo elhamxn-beep/wildworld-daily
+          cp /tmp/deploy/website.html index.html
+      - name: Commit updated index.html
+        run: |
+          git config user.name "elhamxn-beep"
+          git config user.email "elhamxn-beep@users.noreply.github.com"
+          git add index.html
+          git commit -m "Update index.html (2026-12-11)" || echo "No changes to commit"
+          git push
