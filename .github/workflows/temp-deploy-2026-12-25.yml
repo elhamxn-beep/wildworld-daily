@@ -1,0 +1,25 @@
+name: temp-deploy-2026-12-25
+"on":
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Download verify and commit index
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release download temp-deploy-2026-12-25 --pattern website.html --dir /tmp/deploy --clobber
+          echo "12f7e648d4bb547817b882395affb901bf0e14beb980363b7ba22a91b430b7fc  /tmp/deploy/website.html" > /tmp/check.sha256
+          sha256sum -c /tmp/check.sha256
+          mv /tmp/deploy/website.html index.html
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          git commit -m "Daily update 2026-12-25: index.html (316 animals)"
+          git push origin main
