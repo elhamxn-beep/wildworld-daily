@@ -1,0 +1,19 @@
+name: tmp-deploy-2027-01-01
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download verify and commit index
+        run: |
+          curl -fL -o website.html https://github.com/elhamxn-beep/wildworld-daily/releases/download/tmp-deploy-2027-01-01/website.html
+          echo "8c83bb2253fbba561958b8fc87ee4ff52f55ba6a474e5f2725ff378761247a9b  website.html" | sha256sum -c -
+          mv website.html index.html
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          git commit -m "Deploy 2027-01-01 update (326 animals)"
+          git push
